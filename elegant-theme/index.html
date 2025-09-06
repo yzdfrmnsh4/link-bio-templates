@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alex Chen - Digital Storyteller</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.3/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#06b6d4',
+                        accent: '#f97316',
+                        'warm-bg': '#fef3c7',
+                        'warm-text': '#92400e',
+                        'evening-bg': '#1e1b4b',
+                        'evening-text': '#e0e7ff'
+                    },
+                    fontFamily: {
+                        'display': ['Inter', 'system-ui', 'sans-serif'],
+                        'body': ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+        }
+        
+        .evening-gradient {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+        }
+        
+        .warm-gradient {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .secret-link {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+            margin-bottom: 10px;
+        }
+        
+        .secret-link.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .story-card {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        .floating-animation {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes pulse-glow {
+            from { box-shadow: 0 0 20px rgba(6, 182, 212, 0.3); }
+            to { box-shadow: 0 0 30px rgba(6, 182, 212, 0.6); }
+        }
+    </style>
+</head>
+<body x-data="linkTreeApp()" :class="timeBasedTheme.bodyClass" class="min-h-screen transition-all duration-1000">
+    
+    <!-- Background Pattern -->
+    <div class="fixed inset-0 opacity-5">
+        <div class="absolute inset-0" :class="timeBasedTheme.patternClass"></div>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="relative z-10 min-h-screen px-4 py-8">
+        <div class="max-w-md mx-auto">
+            
+            <!-- Header Section -->
+            <header class="text-center mb-8 story-card">
+                <div class="relative mb-6">
+                    <img src="https://plus.unsplash.com/premium_photo-1671656349322-41de944d259b?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8bWFufGVufDB8fDB8fHww" 
+                         alt="Alex Chen" 
+                         class="w-24 h-24 rounded-full mx-auto border-4 border-white shadow-lg floating-animation">
+                    <div class="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 rounded-full border-4 border-white pulse-glow"></div>
+                </div>
+                
+                <h1 class="text-2xl font-bold mb-2" :class="timeBasedTheme.textClass" x-text="personalizedGreeting"></h1>
+                <p class="text-sm opacity-80" :class="timeBasedTheme.textClass">
+                    Digital Storyteller & Creative Technologist
+                </p>
+                <p class="text-xs mt-2 opacity-60" :class="timeBasedTheme.textClass" x-text="timeBasedMessage"></p>
+            </header>
+            
+            <!-- Story Navigation -->
+            <div class="mb-6 story-card">
+                <div class="flex justify-center space-x-2">
+                    <template x-for="(story, index) in stories" :key="index">
+                        <button @click="currentStory = index" 
+                                :class="currentStory === index ? 'bg-primary text-white' : 'bg-white/20 text-gray-600'"
+                                class="w-3 h-3 rounded-full transition-all duration-300">
+                        </button>
+                    </template>
+                </div>
+            </div>
+            
+            <!-- Links Container -->
+            <div class="space-y-4" id="links-container">
+                
+                <!-- Professional Links -->
+                <template x-for="(link, index) in currentStoryLinks" :key="index">
+                    <div class="story-card">
+                        <a :href="link.url" 
+                           target="_blank"
+                           class="block p-4 bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg card-hover border border-white/20"
+                           @mouseenter="link.type === 'website' && startSecretTimer()"
+                           @mouseleave="link.type === 'website' && clearSecretTimer()">
+                            
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
+                                     :style="`background: ${link.color}`">
+                                    <span x-text="link.icon"></span>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-gray-800" x-text="link.title"></h3>
+                                    <p class="text-sm text-gray-600" x-text="link.description"></p>
+                                </div>
+                                <div class="text-gray-400">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </template>
+                
+                <!-- Secret Link -->
+                <div class="secret-link mb-10" id="secret-link">
+                    <a href="https://alexchen.dev/secret" 
+                       target="_blank"
+                       class="block p-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl shadow-lg card-hover text-white">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
+                                🎭
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="font-semibold">Secret Creative Lab</h3>
+                                <p class="text-sm opacity-90">Experimental projects & hidden gems</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                
+                <!-- Social Links -->
+                <div class="story-card">
+                    <div class="grid grid-cols-4 gap-3">
+                        <template x-for="social in socialLinks" :key="social.name">
+                            <a :href="social.url" 
+                               target="_blank"
+                               class="aspect-square bg-white/90 backdrop-blur-sm rounded-xl shadow-lg card-hover flex items-center justify-center text-2xl border border-white/20"
+                               :style="`color: ${social.color}`">
+                                <i :class="social.icon"></i>
+                            </a>
+                        </template>
+                    </div>
+                </div>
+                
+                <!-- Contact CTA -->
+                <div class="story-card">
+                    <div class="text-center p-6 bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20">
+                        <h3 class="font-semibold text-gray-800 mb-2">Let's Create Together</h3>
+                        <p class="text-sm text-gray-600 mb-4">Ready to bring your digital story to life?</p>
+                        <a href="mailto:hello@alexchen.dev" 
+                           class="inline-flex items-center px-6 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors">
+                            Start a Conversation
+                        </a>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- Footer -->
+            <footer class="text-center mt-8 story-card">
+                <p class="text-xs opacity-60" :class="timeBasedTheme.textClass">
+                    Made with ❤️ using modern web technologies
+                </p>
+            </footer>
+            
+        </div>
+    </div>
+
+    <script>
+        function linkTreeApp() {
+            return {
+                currentStory: 0,
+                secretTimer: null,
+                timeBasedTheme: {},
+                personalizedGreeting: '',
+                timeBasedMessage: '',
+                
+                stories: [
+                    {
+                        name: 'Professional',
+                        links: [
+                            {
+                                title: 'Portfolio Website',
+                                description: 'Latest projects & case studies',
+                                url: 'https://alexchen.dev',
+                                icon: '🌐',
+                                color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                type: 'website'
+                            },
+                            {
+                                title: 'Design System',
+                                description: 'Component library & guidelines',
+                                url: 'https://design.alexchen.dev',
+                                icon: '🎨',
+                                color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
+                            },
+                            {
+                                title: 'Blog & Insights',
+                                description: 'Thoughts on design & technology',
+                                url: 'https://blog.alexchen.dev',
+                                icon: '✍️',
+                                color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
+                            },
+                            {
+                                title: 'Resume/CV',
+                                description: 'Professional experience',
+                                url: 'https://alexchen.dev/resume',
+                                icon: '📄',
+                                color: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
+                            }
+                        ]
+                    },
+                    {
+                        name: 'Creative',
+                        links: [
+                            {
+                                title: 'Photography',
+                                description: 'Visual stories & moments',
+                                url: 'https://photos.alexchen.dev',
+                                icon: '📸',
+                                color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)'
+                            },
+                            {
+                                title: 'Music & Audio',
+                                description: 'Compositions & sound design',
+                                url: 'https://music.alexchen.dev',
+                                icon: '🎵',
+                                color: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+                            },
+                            {
+                                title: 'Art & Illustrations',
+                                description: 'Digital artwork & sketches',
+                                url: 'https://art.alexchen.dev',
+                                icon: '🎭',
+                                color: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)'
+                            }
+                        ]
+                    }
+                ],
+                
+                socialLinks: [
+                    { name: 'Twitter', url: 'https://twitter.com/alexchen', icon: 'fa-brands fa-twitter', color: '#1da1f2' },
+                    { name: 'LinkedIn', url: 'https://linkedin.com/in/alexchen', icon: 'fa-brands fa-linkedin', color: '#0077b5' },
+                    { name: 'GitHub', url: 'https://github.com/alexchen', icon: 'fa-brands fa-github', color: '#333' },
+                    { name: 'Dribbble', url: 'https://dribbble.com/alexchen', icon: 'fa-brands fa-dribbble', color: '#ea4c89' }
+                ],
+
+                init() {
+                    this.setTimeBasedTheme();
+                    this.setPersonalizedContent();
+                    this.$nextTick(() => {
+                        this.animateCards();
+                    });
+                },
+                
+                get currentStoryLinks() {
+                    return this.stories[this.currentStory].links;
+                },
+                
+                setTimeBasedTheme() {
+                    const hour = new Date().getHours();
+                    
+                    if (hour >= 6 && hour < 12) {
+                        // Morning theme
+                        this.timeBasedTheme = {
+                            bodyClass: 'warm-gradient',
+                            textClass: 'text-warm-text',
+                            patternClass: 'bg-yellow-100'
+                        };
+                        this.personalizedGreeting = 'Good Morning! ☀️';
+                        this.timeBasedMessage = 'Perfect time for fresh ideas and new beginnings';
+                    } else if (hour >= 12 && hour < 18) {
+                        // Afternoon theme
+                        this.timeBasedTheme = {
+                            bodyClass: 'gradient-bg',
+                            textClass: 'text-white',
+                            patternClass: 'bg-blue-100'
+                        };
+                        this.personalizedGreeting = 'Good Afternoon! 🌤️';
+                        this.timeBasedMessage = 'Let\'s make something amazing together';
+                    } else {
+                        // Evening theme
+                        this.timeBasedTheme = {
+                            bodyClass: 'evening-gradient',
+                            textClass: 'text-evening-text',
+                            patternClass: 'bg-indigo-900'
+                        };
+                        this.personalizedGreeting = 'Good Evening! 🌙';
+                        this.timeBasedMessage = 'Time for reflection and creative inspiration';
+                    }
+                },
+                
+                setPersonalizedContent() {
+                    // Additional personalization could be added here
+                },
+                
+                animateCards() {
+                    gsap.set('.story-card', { opacity: 0, y: 30 });
+                    
+                    gsap.to('.story-card', {
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.8,
+                        stagger: 0.2,
+                        ease: 'power2.out'
+                    });
+                },
+                
+                startSecretTimer() {
+                    this.secretTimer = setTimeout(() => {
+                        const secretLink = document.getElementById('secret-link');
+                        secretLink.classList.add('show');
+                        
+                        gsap.fromTo(secretLink, 
+                            { scale: 0.8, opacity: 0 },
+                            { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.7)' }
+                        );
+                    }, 2000);
+                },
+                
+                clearSecretTimer() {
+                    if (this.secretTimer) {
+                        clearTimeout(this.secretTimer);
+                        this.secretTimer = null;
+                    }
+                }
+            }
+        }
+        
+        // Initialize Swiper for mobile gestures
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add swipe functionality for story navigation
+            let startX = 0;
+            let startY = 0;
+            
+            document.addEventListener('touchstart', function(e) {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+            
+            document.addEventListener('touchend', function(e) {
+                if (!startX || !startY) return;
+                
+                let endX = e.changedTouches[0].clientX;
+                let endY = e.changedTouches[0].clientY;
+                
+                let diffX = startX - endX;
+                let diffY = startY - endY;
+                
+                // Only trigger if horizontal swipe is more significant than vertical
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                    const app = Alpine.$data(document.body);
+                    
+                    if (diffX > 0 && app.currentStory < app.stories.length - 1) {
+                        // Swipe left - next story
+                        app.currentStory++;
+                        app.animateCards();
+                    } else if (diffX < 0 && app.currentStory > 0) {
+                        // Swipe right - previous story
+                        app.currentStory--;
+                        app.animateCards();
+                    }
+                }
+                
+                startX = 0;
+                startY = 0;
+            });
+        });
+    </script>
+</body>
+</html>
